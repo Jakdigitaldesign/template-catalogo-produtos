@@ -19,6 +19,7 @@ export interface Product {
   description?: string;
   variations?: ProductVariation[];
   sizes?: string[];
+  colors?: string[];
 }
 
 export interface CartItem {
