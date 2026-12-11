@@ -1,0 +1,179 @@
+---
+import type { Product } from '../../types';
+
+interface Props {
+  product: Product;
+  index: number;
+}
+
+const { product, index } = Astro.props;
+const safePayload = encodeURIComponent(JSON.stringify(product));
+const initialVar = product.variations?.[0] || { name: 'Padrão', price: product.price, image: product.image };
+const description = product.description || '';
+const hasVariations = product.variations && product.variations.length > 1;
+
+const minPrice = hasVariations
+  ? Math.min(...product.variations!.map((v) => v.price ?? product.price))
+  : product.price;
+---
+
+<article 
+  class="catalog-item group/card relative bg-brand-card rounded-2xl overflow-hidden border border-brand-border hover:border-brand-ink-muted/50 shadow-[0_2px_12px_-4px_rgba(23,22,21,0.04)] hover:shadow-[0_16px_36px_-14px_rgba(23,22,21,0.14)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between h-full"
+  data-index={index}
+  data-product-name={product.name}
+  data-category={product.category}
+  data-product-payload={safePayload}
+  data-selected-size={initialVar.name}
+  data-unit-price={initialVar.price ?? product.price}
+  data-selected-image={initialVar.image || product.image}
+>
+  <div class="flex flex-col flex-1 min-h-0">
+    
+    <!-- Fotografia do Produto (Edge-to-Edge) -->
+    <div class="relative w-full aspect-square sm:aspect-4/3 overflow-hidden bg-brand-muted border-b border-brand-border shrink-0">
+      <button
+        type="button"
+        data-open-modal-btn
+        title="Ver detalhes e composição"
+        class="block w-full h-full cursor-pointer focus:outline-none text-left"
+      >
+        <img 
+          data-item-image 
+          src={initialVar.image || product.image} 
+          alt={product.name}
+          class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover/card:scale-[1.04]"
+          loading="lazy"
+        />
+
+        <!-- Botão discreto de informações -->
+        <span
+          class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-brand-card/90 hover:bg-brand-dark text-brand-ink hover:text-brand-dark-text backdrop-blur-md border border-brand-border flex items-center justify-center transition-all duration-200 shadow-xs z-10"
+        >
+          <svg class="w-3.5 h-3.5 stroke-[1.9]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+          </svg>
+        </span>
+      </button>
+
+      {product.badge && (
+        <span 
+          class="absolute top-2.5 left-2.5 text-[9px] uppercase tracking-[0.14em] font-semibold px-2.5 py-1 rounded-full shadow-xs backdrop-blur-md pointer-events-none z-10 bg-brand-accent text-brand-accent-text"
+        >
+          {product.badge}
+        </span>
+      )}
+    </div>
+
+    <!-- Informações do Produto -->
+    <div class="p-3.5 sm:p-4 flex flex-col flex-1">
+      <!-- Categoria -->
+      <span class="text-[9px] sm:text-[10px] uppercase tracking-[0.18em] font-semibold text-brand-ink-muted truncate mb-1">
+        {product.category}
+      </span>
+
+      <!-- Título do Produto -->
+      <h3 class="font-serif text-[17px] sm:text-[19px] font-medium text-brand-ink tracking-[-0.01em] leading-[1.2] line-clamp-2">
+        {product.name}
+      </h3>
+
+      <!-- Breve Resumo -->
+      {description && (
+        <p class="mt-1.5 text-[11px] sm:text-xs text-brand-ink-muted font-light leading-relaxed line-clamp-2">
+          {description}
+        </p>
+      )}
+    </div>
+  </div>
+
+  <!-- Bloco Inferior: Preço & Ação -->
+  <div class="px-3.5 sm:px-4 pb-3.5 sm:pb-4 pt-3 border-t border-brand-border/80 shrink-0">
+    
+    <!-- Elementos Ocultos de Sincronização (mantidos intactos) -->
+    {hasVariations && (
+      <div class="hidden" aria-hidden="true">
+        <select data-var-select>
+          {product.variations!.map((v, vIdx) => (
+            <option 
+              value={vIdx}
+              selected={vIdx === 0}
+              data-var-idx={vIdx}
+              data-var-name={v.name}
+              data-var-price={v.price ?? product.price}
+              data-var-image={v.image || product.image}
+            >
+              {v.name}
+            </option>
+          ))}
+        </select>
+
+        <div data-variations-group>
+          {product.variations!.map((v, vIdx) => (
+            <button
+              type="button"
+              data-var-btn
+              data-var-idx={vIdx}
+              data-var-name={v.name}
+              data-var-price={v.price ?? product.price}
+              data-var-image={v.image || product.image}
+              class={vIdx === 0 ? "active selected" : ""}
+              data-active={vIdx === 0 ? "true" : "false"}
+            >
+              {v.name}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2.5 sm:gap-2">
+      <div class="leading-none">
+        <span class="block text-[9px] uppercase tracking-[0.14em] text-brand-ink-muted font-medium">
+          {hasVariations ? 'A partir de' : 'Preço'}
+        </span>
+        <span data-item-price class="text-[15px] sm:text-base font-sans font-semibold text-brand-ink tracking-tight tabular-nums mt-1 block">
+          R$ {minPrice.toFixed(2).replace('.', ',')}
+        </span>
+      </div>
+
+      {hasVariations ? (
+        <>
+          <button 
+            type="button"
+            data-open-modal-btn
+            class="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-brand-dark text-brand-dark-text text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] uppercase transition-all duration-200 active:scale-95 cursor-pointer shadow-xs hover:opacity-90 shrink-0"
+          >
+            <span>Opções</span>
+            <svg class="w-3.5 h-3.5 stroke-[2 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+          
+          <button 
+            type="button" 
+            data-btn-add-cart 
+            class="hidden" 
+            aria-hidden="true"
+            data-selected-size={initialVar.name}
+            data-unit-price={initialVar.price ?? product.price}
+            data-selected-image={initialVar.image || product.image}
+          ></button>
+        </>
+      ) : (
+        <button 
+          type="button"
+          data-btn-add-cart
+          data-selected-size="Padrão"
+          data-unit-price={product.price}
+          data-selected-image={product.image}
+          class="group w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-brand-dark text-brand-dark-text text-[10px] sm:text-[11px] font-semibold tracking-[0.12em] uppercase transition-all duration-200 active:scale-95 cursor-pointer shadow-xs hover:opacity-90 shrink-0"
+        >
+          <span>Adicionar</span>
+          <svg class="w-3.5 h-3.5 stroke-2 transition-transform duration-200 group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+        </button>
+      )}
+    </div>
+
+  </div>
+</article>

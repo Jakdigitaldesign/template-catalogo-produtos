@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CatalogGrid from '../components/catalogo/CatalogGrid.astro';
+import CartFloatingBar from '../components/catalogo/CartFloatingBar.astro';
+import FooterMinimal from '../components/catalogo/Footer.astro';
+import { siteConfig, products } from '../config/active';
+---
+
+<BaseLayout config={siteConfig}>
+  <main class="relative z-10 w-full">
+    <CatalogGrid 
+      config={siteConfig} 
+      banner={siteConfig.banner} 
+      products={products} 
+    />
+  </main>
+
+  <FooterMinimal config={siteConfig} />
+  <CartFloatingBar config={siteConfig} />
+</BaseLayout>

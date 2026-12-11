@@ -1,0 +1,290 @@
+---
+---
+
+<div 
+  id="product-detail-modal" 
+  class="fixed inset-0 z-50 invisible opacity-0 pointer-events-none transition-all duration-300 font-sans antialiased flex items-center justify-center p-3 sm:p-6"
+>
+  <!-- Backdrop Blur -->
+  <div id="detail-modal-backdrop" class="absolute inset-0 bg-black/55 backdrop-blur-md cursor-pointer transition-opacity"></div>
+
+  <!-- Cartão do Modal -->
+  <div id="detail-modal-card" class="relative bg-brand-card w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-[0_32px_80px_-15px_rgba(15,12,10,0.38)] border border-brand-border overflow-hidden z-10 transform scale-95 transition-transform duration-300 max-h-[92vh] flex flex-col">
+    
+    <!-- Imagem em Destaque -->
+    <div class="relative w-full aspect-4/3 sm:aspect-16/10 bg-brand-muted border-b border-brand-border shrink-0 overflow-hidden">
+      <img id="detail-modal-img" src="" alt="" class="w-full h-full object-cover" />
+      
+      <button 
+        id="detail-modal-close" 
+        type="button" 
+        class="group absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-brand-card/90 hover:bg-brand-dark text-brand-ink hover:text-brand-dark-text backdrop-blur-md border border-brand-border flex items-center justify-center transition-all duration-200 shadow-sm cursor-pointer"
+        aria-label="Fechar modal"
+      >
+        <svg class="w-4 h-4 stroke-[1.8] transition-transform duration-300 group-hover:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <span 
+        id="detail-modal-badge" 
+        class="hidden absolute top-3.5 left-3.5 text-[9px] uppercase tracking-[0.16em] font-semibold px-3 py-1 rounded-full bg-brand-accent text-brand-accent-text backdrop-blur-md shadow-xs"
+      ></span>
+    </div>
+
+    <!-- Conteúdo -->
+    <div class="p-6 sm:p-7 overflow-y-auto flex-1">
+      <span id="detail-modal-category" class="text-[10px] uppercase tracking-[0.2em] font-semibold text-brand-ink-muted block mb-1.5"></span>
+      <h3 id="detail-modal-title" class="font-serif text-2xl sm:text-[28px] text-brand-ink font-normal tracking-[-0.01em] leading-[1.15] mb-4"></h3>
+      
+      <!-- Descrição -->
+      <div class="border-t border-brand-border pt-3.5 mb-5">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-ink-muted block mb-1.5">
+          Detalhes & Composição
+        </span>
+        <p id="detail-modal-desc" class="text-[13px] sm:text-sm text-brand-ink-muted font-light leading-relaxed"></p>
+      </div>
+
+      <!-- Área de Variações -->
+      <div id="detail-modal-variations-section" class="hidden border-t border-brand-border pt-4">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-ink-muted block mb-2.5">
+          Escolha uma Opção
+        </span>
+        <div id="detail-modal-variations-list" class="flex flex-wrap gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Barra de Rodapé Fixa com Preço e Ação -->
+    <div class="px-6 sm:px-7 py-4 sm:py-5 bg-brand-muted border-t border-brand-border flex items-center justify-between gap-4 shrink-0">
+      <div class="leading-none">
+        <span class="block text-[9px] uppercase tracking-[0.18em] text-brand-ink-muted font-semibold mb-1">
+          Valor Total
+        </span>
+        <span id="detail-modal-price" class="font-sans text-xl sm:text-[22px] font-semibold text-brand-ink tracking-tight tabular-nums block">
+          R$ 0,00
+        </span>
+      </div>
+
+      <button 
+        id="detail-modal-add-btn"
+        type="button" 
+        class="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 bg-brand-dark hover:opacity-90 text-brand-dark-text text-[11px] font-semibold tracking-[0.16em] uppercase rounded-full transition-all duration-200 cursor-pointer shadow-md active:scale-95 shrink-0"
+      >
+        <span>Adicionar à Sacola</span>
+        <svg class="w-3.5 h-3.5 stroke-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function initDetailModal() {
+    const modal = document.getElementById('product-detail-modal');
+    const modalContent = document.getElementById('detail-modal-card');
+    const backdrop = document.getElementById('detail-modal-backdrop');
+    const closeBtn = document.getElementById('detail-modal-close');
+    const addBtn = document.getElementById('detail-modal-add-btn');
+
+    const titleEl = document.getElementById('detail-modal-title');
+    const descEl = document.getElementById('detail-modal-desc');
+    const imgEl = document.getElementById('detail-modal-img') as HTMLImageElement | null;
+    const badgeEl = document.getElementById('detail-modal-badge');
+    const catEl = document.getElementById('detail-modal-category');
+    const priceEl = document.getElementById('detail-modal-price');
+
+    const varSection = document.getElementById('detail-modal-variations-section');
+    const varList = document.getElementById('detail-modal-variations-list');
+
+    let currentProduct: any = null;
+    let selectedVariationIndex = 0;
+    let currentCardEl: HTMLElement | null = null;
+
+    function updateSelectedVariation(idx: number) {
+      if (!currentProduct) return;
+      selectedVariationIndex = idx;
+
+      const hasVars = currentProduct.variations && currentProduct.variations.length > 0;
+      const variation = hasVars ? currentProduct.variations[idx] : null;
+
+      const price = variation?.price ?? currentProduct.price;
+      const image = variation?.image || currentProduct.image;
+
+      if (priceEl) {
+        priceEl.textContent = `R$ ${price.toFixed(2).replace('.', ',')}`;
+      }
+
+      if (imgEl && image) {
+        imgEl.src = image;
+      }
+
+      if (varList) {
+        const buttons = varList.querySelectorAll('button');
+        buttons.forEach((btn, bIdx) => {
+          if (bIdx === idx) {
+            btn.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold border bg-brand-dark text-brand-dark-text border-brand-dark shadow-xs transition-all cursor-pointer';
+          } else {
+            btn.className = 'px-3.5 py-2 rounded-xl text-xs font-medium border bg-brand-surface text-brand-ink-muted border-brand-border hover:border-brand-ink-muted hover:text-brand-ink transition-all cursor-pointer';
+          }
+        });
+      }
+    }
+
+    function openModalWithProduct(product: any, cardEl: HTMLElement | null) {
+      if (!modal || !product) return;
+      currentProduct = product;
+      currentCardEl = cardEl;
+      selectedVariationIndex = 0;
+
+      if (titleEl) titleEl.textContent = product.name;
+      if (descEl) descEl.textContent = product.description || 'Item selecionado especialmente para o nosso catálogo.';
+      if (catEl) catEl.textContent = product.category || '';
+      
+      if (badgeEl) {
+        if (product.badge) {
+          badgeEl.textContent = product.badge;
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+      }
+
+      const hasVars = product.variations && product.variations.length > 0;
+
+      if (hasVars && varSection && varList) {
+        varSection.classList.remove('hidden');
+        varList.innerHTML = '';
+
+        product.variations.forEach((v: any, vIdx: number) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const vPrice = v.price ?? product.price;
+          btn.innerHTML = `${v.name} <span class="opacity-75 font-normal text-[11px] tabular-nums ml-1.5">R$ ${vPrice.toFixed(2).replace('.', ',')}</span>`;
+          btn.addEventListener('click', () => updateSelectedVariation(vIdx));
+          varList.appendChild(btn);
+        });
+      } else if (varSection) {
+        varSection.classList.add('hidden');
+      }
+
+      updateSelectedVariation(0);
+
+      modal.classList.remove('invisible', 'opacity-0', 'pointer-events-none');
+      modalContent?.classList.remove('scale-95');
+      modalContent?.classList.add('scale-100');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      if (!modal) return;
+      modalContent?.classList.add('scale-95');
+      modalContent?.classList.remove('scale-100');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        modal.classList.add('invisible');
+        document.body.style.overflow = '';
+      }, 200);
+    }
+
+    document.addEventListener('click', (e) => {
+      const trigger = (e.target as HTMLElement).closest('[data-open-modal-btn], [data-open-desc-btn], [data-open-modal-trigger]');
+      if (!trigger) return;
+
+      const card = trigger.closest('.catalog-item') as HTMLElement | null;
+      if (!card) return;
+
+      let productData = null;
+      if (card.dataset.productPayload) {
+        try {
+          productData = JSON.parse(decodeURIComponent(card.dataset.productPayload));
+        } catch (err) {
+          try {
+            productData = JSON.parse(card.dataset.productPayload);
+          } catch (e2) {}
+        }
+      }
+
+      if (productData) {
+        openModalWithProduct(productData, card);
+      }
+    });
+
+    addBtn?.addEventListener('click', () => {
+      if (!currentProduct) return;
+
+      if (!currentCardEl) {
+        currentCardEl = document.querySelector(`.catalog-item[data-product-name="${currentProduct.name}"]`);
+      }
+
+      const hasVars = currentProduct.variations && currentProduct.variations.length > 0;
+      const selectedVar = hasVars ? currentProduct.variations[selectedVariationIndex] : null;
+
+      const varName = selectedVar ? selectedVar.name : 'Padrão';
+      const varPrice = selectedVar?.price ?? currentProduct.price;
+      const varImg = selectedVar?.image || currentProduct.image;
+
+      if (currentCardEl) {
+        const selectEl = currentCardEl.querySelector('select[data-var-select]') as HTMLSelectElement | null;
+        if (selectEl) {
+          Array.from(selectEl.options).forEach((opt, idx) => {
+            if (idx === selectedVariationIndex) {
+              opt.setAttribute('selected', 'selected');
+              opt.selected = true;
+            } else {
+              opt.removeAttribute('selected');
+              opt.selected = false;
+            }
+          });
+          selectEl.selectedIndex = selectedVariationIndex;
+          selectEl.value = String(selectedVariationIndex);
+          selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        const targetVarBtn = currentCardEl.querySelector(`[data-var-btn][data-var-idx="${selectedVariationIndex}"]`) as HTMLButtonElement | null;
+        if (targetVarBtn) {
+          const allBtns = currentCardEl.querySelectorAll('[data-var-btn]');
+          allBtns.forEach((b) => {
+            b.classList.remove('active', 'selected');
+            b.setAttribute('data-active', 'false');
+          });
+          targetVarBtn.classList.add('active', 'selected');
+          targetVarBtn.setAttribute('data-active', 'true');
+          targetVarBtn.click();
+        }
+
+        currentCardEl.dataset.selectedSize = varName;
+        currentCardEl.dataset.unitPrice = String(varPrice);
+        currentCardEl.dataset.selectedImage = varImg;
+
+        const realAddBtn = currentCardEl.querySelector('[data-btn-add-cart]') as HTMLButtonElement | null;
+        if (realAddBtn) {
+          realAddBtn.dataset.selectedSize = varName;
+          realAddBtn.dataset.unitPrice = String(varPrice);
+          realAddBtn.dataset.selectedImage = varImg;
+          realAddBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        }
+      }
+
+      const originalHtml = addBtn.innerHTML;
+      addBtn.innerHTML = `<span>Adicionado ✓</span>`;
+      setTimeout(() => {
+        addBtn.innerHTML = originalHtml;
+        closeModal();
+      }, 350);
+    });
+
+    closeBtn?.addEventListener('click', closeModal);
+    backdrop?.addEventListener('click', closeModal);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('invisible')) {
+        closeModal();
+      }
+    });
+  }
+
+  initDetailModal();
+  document.addEventListener('astro:page-load', initDetailModal);
+</script>
